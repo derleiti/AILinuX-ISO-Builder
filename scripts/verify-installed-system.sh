@@ -352,91 +352,24 @@ fi
 
 printf '\nDetected target mode: %s\n' "$mode"
 
-# Infinity must be a default, not a forced login-time override. Prefer an
-# explicit user setting.  If the profile has not materialized it yet, verify
-# the /etc/skel seed which Calamares copies when creating the user.
-infinity_config="$root/etc/skel/.config"
-infinity_origin='/etc/skel fallback'
-if [ -n "$selected_user" ] && [ "$mode" = installed ]; then
-    profile_config="$root$user_home/.config"
-    profile_look=$(ini_value "$profile_config/kdeglobals" KDE LookAndFeelPackage)
-    if [ -n "$profile_look" ]; then
-        infinity_config=$profile_config
-        infinity_origin="user profile $user_home"
-    fi
-fi
-
-if [ -d "$infinity_config" ]; then
-    pass "Infinity configuration source is $infinity_origin"
-    check_ini_value 'Infinity global look-and-feel' "$infinity_config/kdeglobals" KDE LookAndFeelPackage Infinity-Global-6
-    check_ini_value 'Infinity color scheme' "$infinity_config/kdedefaults/kdeglobals" General ColorScheme InfinityBlueDarkColor
-    check_ini_value 'Infinity dark window background' "$infinity_config/kdedefaults/kdeglobals" Colors:Window BackgroundNormal 30,33,41
-    check_ini_value 'Infinity light window text' "$infinity_config/kdedefaults/kdeglobals" Colors:Window ForegroundNormal 211,218,227
-    check_ini_value 'Infinity icon theme' "$infinity_config/kdedefaults/kdeglobals" Icons Theme Infinity-Dark-Icons
-    check_ini_value 'Infinity widget style' "$infinity_config/kdedefaults/kdeglobals" KDE widgetStyle kvantum-dark
-    check_ini_value 'Infinity cursor fallback' "$infinity_config/kdedefaults/kcminputrc" Mouse cursorTheme breeze_cursors
-    check_ini_value 'Infinity splash theme' "$infinity_config/kdedefaults/ksplashrc" KSplash Theme Infinity-Plasma-Splash-6
-    check_ini_value 'Infinity window decoration engine' "$infinity_config/kdedefaults/kwinrc" org.kde.kdecoration2 library org.kde.kwin.aurorae
-    check_ini_value 'Infinity window decoration' "$infinity_config/kdedefaults/kwinrc" org.kde.kdecoration2 theme __aurorae__svg__Infinity-Color-Aurorae-6
-    check_ini_value 'Infinity Plasma theme' "$infinity_config/kdedefaults/plasmarc" Theme name Infinity-Plasma
-    check_ini_value 'Infinity Kvantum theme' "$infinity_config/Kvantum/kvantum.kvconfig" General theme Infinity-Kvantum
-    check_ini_value 'Infinity GTK 3 theme' "$infinity_config/gtk-3.0/settings.ini" Settings gtk-theme-name Infinity-GTK
-    check_ini_value 'Infinity GTK 4 theme' "$infinity_config/gtk-4.0/settings.ini" Settings gtk-theme-name Infinity-GTK
+# Check the installed native KDE Breeze Dark defaults.
+breeze_config="$root/etc/skel/.config"
+if [ -d "$breeze_config" ]; then
+    pass 'Breeze Dark skeleton is present'
+    check_ini_value 'Breeze Dark look-and-feel' "$breeze_config/kdeglobals" KDE LookAndFeelPackage org.kde.breezedark.desktop
+    check_ini_value 'Breeze Dark colors' "$breeze_config/kdedefaults/kdeglobals" General ColorScheme BreezeDark
+    check_ini_value 'Breeze icon theme' "$breeze_config/kdeglobals" Icons Theme breeze-dark
+    check_ini_value 'Breeze widget style' "$breeze_config/kdeglobals" KDE widgetStyle Breeze
+    check_ini_value 'Breeze GTK 3 theme' "$breeze_config/gtk-3.0/settings.ini" Settings gtk-theme-name Breeze-Dark
+    check_ini_value 'Breeze GTK 4 theme' "$breeze_config/gtk-4.0/settings.ini" Settings gtk-theme-name Breeze-Dark
 else
-    fail 'neither installed-user nor /etc/skel Infinity configuration is available'
+    fail 'Breeze Dark skeleton configuration missing'
 fi
-
-for infinity_theme_dir in \
-    usr/share/Kvantum/Infinity-Kvantum \
-    usr/share/plasma/look-and-feel/Infinity-Global \
-    usr/share/plasma/look-and-feel/Infinity-Global-6 \
-    usr/share/plasma/look-and-feel/Infinity-Plasma-Splash-6 \
-    usr/share/aurorae/themes/Infinity-Blur-Aurorae \
-    usr/share/aurorae/themes/Infinity-Blur-Aurorae-6 \
-    usr/share/aurorae/themes/Infinity-Color-Aurorae \
-    usr/share/aurorae/themes/Infinity-Color-Aurorae-6 \
-    usr/share/aurorae/themes/Infinity-Solid-Aurorae \
-    usr/share/aurorae/themes/Infinity-Solid-Aurorae-6 \
-    usr/share/themes/Infinity-GTK \
-    usr/share/themes/Infinity-GTK-Light \
-    usr/share/icons/Infinity-Dark-Icons \
-    usr/share/icons/Infinity-Lavender-Dark-Icons \
-    usr/share/icons/Infinity-Lavender-Light-Icons \
-    usr/share/icons/Infinity-Light-Icons \
-    usr/share/plasma/desktoptheme/Infinity-Light-Plasma \
-    usr/share/plasma/desktoptheme/Infinity-Plasma \
-    usr/share/plasma/desktoptheme/Infinity-Solid-Plasma \
-    usr/share/sddm/themes/Infinity-SDDM-6 \
-    usr/share/wallpapers/Infinity-World-Wallpaper \
-    usr/share/wallpapers/Infinity-World-Wallpaper-No-Logo
-do
-    if [ -d "$root/$infinity_theme_dir" ]; then
-        pass "Infinity theme directory is installed: /$infinity_theme_dir"
-    else
-        fail "Infinity theme directory is missing: /$infinity_theme_dir"
-    fi
+for required_breeze in usr/share/sddm/themes/breeze usr/share/icons/breeze-dark; do
+    test -d "$root/$required_breeze" && pass "Breeze package is present: $required_breeze" || fail "Breeze package missing: $required_breeze"
 done
 
-for infinity_payload in \
-    usr/share/color-schemes/InfinityBlueDarkColor.colors \
-    usr/share/Kvantum/Infinity-Kvantum/Infinity-Kvantum.kvconfig \
-    usr/share/plasma/look-and-feel/Infinity-Global/metadata.desktop \
-    usr/share/plasma/look-and-feel/Infinity-Global-6/metadata.json \
-    usr/share/plasma/look-and-feel/Infinity-Plasma-Splash-6/metadata.json \
-    usr/share/aurorae/themes/Infinity-Color-Aurorae-6/metadata.json \
-    usr/share/themes/Infinity-GTK/gtk-3.0/gtk.css \
-    usr/share/icons/Infinity-Dark-Icons/index.theme \
-    usr/share/plasma/desktoptheme/Infinity-Plasma/metadata.desktop \
-    usr/share/sddm/themes/Infinity-SDDM-6/Main.qml \
-    usr/share/wallpapers/Infinity-World-Wallpaper/metadata.json \
-    usr/share/wallpapers/Infinity-World-Wallpaper-No-Logo/metadata.json
-do
-    if [ -s "$root/$infinity_payload" ]; then
-        pass "Infinity payload is installed: /$infinity_payload"
-    else
-        fail "Infinity payload is missing: /$infinity_payload"
-    fi
-done
+# Legacy Infinity assets, when retained, are optional and not an active theme.
 check_ini_value 'Infinity wallpaper default' \
     "$root/usr/share/plasma/look-and-feel/Infinity-Global-6/contents/defaults" \
     Wallpaper Image Infinity-World-Wallpaper

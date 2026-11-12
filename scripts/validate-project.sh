@@ -335,80 +335,31 @@ if grep -Eq '(^|[[:space:]"])boot=live([[:space:]"]|$)' auto/config config/binar
 fi
 grep -Fxq 'LOGO=ailinux-logo' config/includes.chroot/etc/os-release
 
-# Seed Infinity through normal per-user configuration plus Plasma's reset
-# defaults. These files are copied from /etc/skel only when a user is created,
-# so choosing another Global Theme later replaces them normally; no login-time
-# service may force Infinity.
-infinity_skel=config/includes.chroot/etc/skel/.config
-grep -Fqx 'LookAndFeelPackage=Infinity-Global-6' "$infinity_skel/kdeglobals"
-grep -Fqx 'ColorScheme=InfinityBlueDarkColor' "$infinity_skel/kdeglobals"
-grep -Fqx 'BackgroundNormal=30,33,41' "$infinity_skel/kdeglobals"
-grep -Fqx 'ForegroundNormal=211,218,227' "$infinity_skel/kdeglobals"
-grep -Fqx 'Theme=Infinity-Dark-Icons' "$infinity_skel/kdeglobals"
-grep -Fqx 'widgetStyle=kvantum-dark' "$infinity_skel/kdeglobals"
-grep -Fqx 'cursorTheme=breeze_cursors' "$infinity_skel/kcminputrc"
-grep -Fqx 'Theme=Infinity-Plasma-Splash-6' "$infinity_skel/ksplashrc"
-grep -Fqx 'library=org.kde.kwin.aurorae' "$infinity_skel/kwinrc"
-grep -Fqx 'theme=__aurorae__svg__Infinity-Color-Aurorae-6' "$infinity_skel/kwinrc"
-grep -Fqx 'name=Infinity-Plasma' "$infinity_skel/plasmarc"
-grep -Fqx 'ColorScheme=InfinityBlueDarkColor' "$infinity_skel/kdedefaults/kdeglobals"
-grep -Fqx 'BackgroundNormal=30,33,41' "$infinity_skel/kdedefaults/kdeglobals"
-grep -Fqx 'ForegroundNormal=211,218,227' "$infinity_skel/kdedefaults/kdeglobals"
-grep -Fqx 'Theme=Infinity-Dark-Icons' "$infinity_skel/kdedefaults/kdeglobals"
-grep -Fqx 'widgetStyle=kvantum-dark' "$infinity_skel/kdedefaults/kdeglobals"
-grep -Fqx 'cursorTheme=breeze_cursors' "$infinity_skel/kdedefaults/kcminputrc"
-grep -Fqx 'Theme=Infinity-Plasma-Splash-6' "$infinity_skel/kdedefaults/ksplashrc"
-grep -Fqx 'library=org.kde.kwin.aurorae' "$infinity_skel/kdedefaults/kwinrc"
-grep -Fqx 'theme=__aurorae__svg__Infinity-Color-Aurorae-6' "$infinity_skel/kdedefaults/kwinrc"
-grep -Fqx 'NoPlugin=false' "$infinity_skel/kdedefaults/kwinrc"
-grep -Fqx 'Infinity-Global-6' "$infinity_skel/kdedefaults/package"
-grep -Fqx 'name=Infinity-Plasma' "$infinity_skel/kdedefaults/plasmarc"
-grep -Fqx 'theme=Infinity-Kvantum' "$infinity_skel/Kvantum/kvantum.kvconfig"
-grep -Fqx 'gtk-theme-name=Infinity-GTK' "$infinity_skel/gtk-3.0/settings.ini"
-grep -Fqx 'gtk-theme-name=Infinity-GTK' "$infinity_skel/gtk-4.0/settings.ini"
-grep -Fqx 'gtk-theme-name="Infinity-GTK"' config/includes.chroot/etc/skel/.gtkrc-2.0
-if grep -RqsE 'plasma-apply-lookandfeel.*Infinity-Global-6|lookandfeeltool.*Infinity-Global-6' \
-        config/includes.chroot/etc/xdg/autostart \
-        config/includes.chroot/etc/systemd \
-        config/includes.chroot/usr/lib/systemd \
-        config/includes.chroot/usr/local 2>/dev/null; then
-    echo "Infinity must be a user-changeable default, not a login-time override." >&2
-    exit 1
-fi
-
-grep -Fq 'path = Infinity-Plasma-Themes' .gitmodules
-grep -Fq 'https://github.com/L4ki/Infinity-Plasma-Themes' .gitmodules
-for infinity_source in \
-    "Infinity Color Schemes/InfinityBlueDarkColor.colors" \
-    "Infinity Kvantum Theme/Infinity-Kvantum/Infinity-Kvantum.kvconfig" \
-    "Infinity Global Themes/Infinity-Global-6/metadata.json" \
-    "Infinity Windows Decorations/Infinity-Color-Aurorae-6/metadata.json" \
-    "Infinity-GTK/Infinity-GTK/gtk-3.0/gtk.css" \
-    "Infinity-Icons/Infinity-Dark-Icons/index.theme" \
-    "Infinity-Plasma-Splash-6/metadata.json" \
-    "Infinity-Plasma-Themes/Infinity-Plasma/metadata.desktop" \
-    "Infinity-SDDM/Infinity-SDDM-6/Main.qml" \
-    "Infinity-Wallpapers/Infinity-World-Wallpaper With Plasma logo.png" \
-    "Infinity-Wallpapers/Infinity-World-Wallpaper Without Plasma logo.png"
-do
-    test -s "Infinity-Plasma-Themes/$infinity_source" || {
-        echo "Missing Infinity theme source: $infinity_source" >&2
-        exit 1
-    }
+# KDE 26.05 must use the native Breeze Dark profile, not the old Infinity
+# or globally forced GNOME/Qt style configuration.
+skel=config/includes.chroot/etc/skel/.config
+for root in "$skel" "$skel/kdedefaults"; do
+    grep -Fqx 'LookAndFeelPackage=org.kde.breezedark.desktop' "$root/kdeglobals"
+    grep -Fqx 'ColorScheme=BreezeDark' "$root/kdeglobals"
+    grep -Fqx 'Theme=breeze-dark' "$root/kdeglobals"
+    grep -Fqx 'widgetStyle=Breeze' "$root/kdeglobals"
+    grep -Fqx 'Theme=org.kde.breezedark.desktop' "$root/ksplashrc"
+    grep -Fqx 'theme=Breeze' "$root/kwinrc"
+    grep -Fqx 'name=default' "$root/plasmarc"
 done
-grep -Fq 'Theme=Infinity-Plasma-Splash-6' config/hooks/normal/9500-ailinux-wallpaper.hook.chroot
-grep -Fq 'Current=Infinity-SDDM-6' config/hooks/normal/9500-ailinux-wallpaper.hook.chroot
-grep -Fq 'Current=Infinity-SDDM-6' config/includes.chroot/etc/sddm.conf.d/90-ailinux-theme.conf
-# Installer SDDM selection repair must run after Calamares rewrites KDE's
-# settings; a correct 90-ailinux-theme.conf alone can be overridden by breeze.
-grep -Fq 'kde_settings.conf' config/includes.chroot/usr/local/sbin/ailinux-installed-cleanup
-grep -Fq 'Current=Infinity-SDDM-6' config/includes.chroot/usr/local/sbin/ailinux-installed-cleanup
-# Do not permanently shadow the KDE login-screen settings with a later drop-in.
-if grep -Fq 'zz-ailinux-theme.conf' config/includes.chroot/usr/local/sbin/ailinux-installed-cleanup; then
-    echo 'SDDM KDE settings are overridden by an immutable local distro drop-in' >&2
+for gtk in 3 4; do
+    grep -Fqx 'gtk-theme-name=Breeze-Dark' "$skel/gtk-$gtk.0/settings.ini"
+    grep -Fqx 'gtk-icon-theme-name=breeze-dark' "$skel/gtk-$gtk.0/settings.ini"
+done
+grep -Fqx 'Current=breeze' config/includes.chroot/etc/sddm.conf.d/90-ailinux-theme.conf
+grep -Fq 'Current=breeze' config/hooks/normal/9500-ailinux-wallpaper.hook.chroot
+grep -Fq 'Current=breeze' config/includes.chroot/usr/local/sbin/ailinux-installed-cleanup
+grep -Fq 'QT_QPA_PLATFORMTHEME=gnome' config/hooks/0196-qt-sddm-login-guard.chroot
+grep -Fq 'kwin_wayland_wrapper.ailinux-original' config/hooks/0196-qt-sddm-login-guard.chroot
+if grep -Rqs 'QT_STYLE_OVERRIDE=Breeze' config/hooks config/includes.chroot/etc; then
+    echo 'Invalid global Qt style override would break Plasma QML imports' >&2
     exit 1
 fi
-./scripts/prepare-infinity-theme.sh verify >/dev/null
 
 # KDE's about-distro KCM resolves LOGO through the hicolor icon theme. Keep
 # several native raster sizes so the logo stays sharp in normal and HiDPI UI.
@@ -691,16 +642,8 @@ for excluded_product in triforce kimi; do
     fi
 done
 
-# KDE Plasma 6.8 dropped VirtualKeyboardLoader. Reject stale SDDM QML
-# before a build so the graphical-ready signal cannot mask a broken greeter.
-sddm_main=config/includes.chroot/usr/share/sddm/themes/Infinity-SDDM-6/Main.qml
-grep -Fq 'import org.kde.plasma.workspace.keyboardlayout as Keyboards' "$sddm_main"
-grep -Fq 'Keyboards.KWinVirtualKeyboard.forceActivate()' "$sddm_main"
-grep -Fq 'KeyboardIndicator.KeyState {' "$sddm_main"
-if grep -Fq 'VirtualKeyboardLoader {' "$sddm_main"; then
-    echo 'Stale Infinity SDDM VirtualKeyboardLoader; Plasma 6.8 requires KWinVirtualKeyboard' >&2
-    exit 1
-fi
+# SDDM uses packaged KDE Breeze, not Infinity's obsolete QML theme.
+grep -Fqx 'Current=breeze' config/includes.chroot/etc/sddm.conf.d/90-ailinux-theme.conf
 
 # The installed source must be world-readable for python-apt/Steam clients.
 if [ "$(stat -c '%a' config/includes.chroot/etc/apt/sources.list.d/ailinux-mirror.list)" != 644 ]; then
