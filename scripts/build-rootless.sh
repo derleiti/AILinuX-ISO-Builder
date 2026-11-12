@@ -94,7 +94,11 @@ if [ ! -e "$bootstrap_marker" ]; then
         echo "Moved incomplete build root to: $failed_rootfs"
     fi
     mkdir -p "$rootfs"
+    # This host has an IPv6 default route but the Ubuntu mirror TCP connect
+    # occasionally stalls in SYN-SENT. Scope wget IPv4 to debootstrap only.
+    printf '%s\n' 'inet4_only = on' > "$cache_dir/wget-bootstrap-ipv4.conf"
     DEBOOTSTRAP_DIR="$debootstrap_root/usr/share/debootstrap" \
+        WGETRC="$cache_dir/wget-bootstrap-ipv4.conf" \
         unshare --user --map-root-user --map-auto --mount --pid --fork --mount-proc \
         "$debootstrap_root/usr/sbin/debootstrap" \
         --arch=amd64 \
