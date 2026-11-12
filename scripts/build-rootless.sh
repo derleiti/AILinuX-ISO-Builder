@@ -35,12 +35,14 @@ if [ ! -x "$debootstrap_root/usr/sbin/debootstrap" ]; then
     official_sources="$official_apt/sources.list"
     official_config="$official_apt/apt.conf"
     official_conf_parts="$official_apt/apt.conf.d"
+    official_status="$official_apt/status"
     mkdir -p \
         "$package_dir" \
         "$debootstrap_root" \
         "$official_lists/partial" \
         "$official_archives/partial" \
         "$official_conf_parts"
+    : > "$official_status"
     printf '%s\n' \
         "deb [signed-by=$ubuntu_keyring] $mirror resolute main universe" \
         > "$official_sources"
@@ -67,6 +69,7 @@ if [ ! -x "$debootstrap_root/usr/sbin/debootstrap" ]; then
             -o "Dir::Etc::sourcelist=$official_sources" \
             -o "Dir::Etc::sourceparts=-" \
             -o "Dir::State::lists=$official_lists" \
+            -o "Dir::State::status=$official_status" \
             -o "Dir::Cache::archives=$official_archives" \
             -o "Dir::Cache::pkgcache=$official_apt/pkgcache.bin" \
             -o "Dir::Cache::srcpkgcache=$official_apt/srcpkgcache.bin" \
