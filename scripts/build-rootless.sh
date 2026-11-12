@@ -126,6 +126,10 @@ unshare --user --map-root-user --map-auto --mount --pid --fork --mount-proc \
         install -m 0644 \
             "$project_dir/config/archives/ailinux.key.chroot" \
             "$rootfs/usr/share/keyrings/ailinux-archive-keyring.gpg"
+
+        # Keep network fetches in the isolated build mount/chroot on IPv4.
+        # The host IPv6 route can hang wget SYN-SENT for each ISO package.
+        printf "%s\n" "inet4_only = on" > "$rootfs/etc/ailinux-wget-ipv4.conf"
         printf "%s\n" \
             "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu resolute main restricted universe multiverse" \
             "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] https://archive.ubuntu.com/ubuntu resolute-updates main restricted universe multiverse" \
@@ -141,6 +145,7 @@ unshare --user --map-root-user --map-auto --mount --pid --fork --mount-proc \
         trap cleanup EXIT HUP INT TERM
 
         chroot "$rootfs" /usr/bin/env \
+            WGETRC=/etc/ailinux-wget-ipv4.conf \
             HOME=/root \
             DEBIAN_FRONTEND=noninteractive \
             PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin \
