@@ -56,7 +56,10 @@ done
 xorriso -osirrox on -indev "$iso_path" -extract /boot/grub/grub.cfg "$grub_cfg" >/dev/null 2>&1
 
 grep -Fq '# AILINUX_SEARCH_ROOT' "$grub_cfg"
-grep -Fq 'search --no-floppy --set=root --label AILINUX_2605' "$grub_cfg"
+grep -Exq '[[:blank:]]*search --no-floppy --set=root --label AILINUX_2605[[:blank:]]*' "$grub_cfg" || {
+    echo "GRUB is missing the exact AILINUX_2605 label search." >&2
+    exit 1
+}
 grep -Fq 'search --no-floppy --set=root --file /.disk/info' "$grub_cfg"
 
 if grep -Eq '(^|[[:space:]])boot=live([[:space:]]|$)' "$grub_cfg"; then
