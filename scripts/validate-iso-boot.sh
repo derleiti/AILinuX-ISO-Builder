@@ -28,7 +28,7 @@ grub_cfg="$work_dir/grub.cfg"
 
 xorriso -indev "$iso_path" -report_el_torito plain -report_system_area plain >"$boot_report" 2>&1
 
-grep -Eq '^Volume id[[:space:]]*: .AILINUX_2605.' "$boot_report" || {
+grep -Eq "^Volume id[[:space:]]*:[[:space:]]*'AILINUX_2605'[[:space:]]*$" "$boot_report" || {
     echo "ISO volume ID is not AILINUX_2605." >&2
     exit 1
 }
